@@ -159,7 +159,7 @@
                 <button class="btn btn-sm fw-bold" style="background:var(--primary);color:#fff;border:2px solid var(--primary);padding:6px 14px;" onclick="window.print()">
                     <i class="fas fa-print"></i> IMPRIMIR
                 </button>
-                <button class="btn btn-sm fw-bold" style="background:transparent;color:var(--primary);border:2px solid var(--primary);padding:6px 14px;" onclick="cerrarReporte()">✕ CERRAR</button>
+                <button class="btn btn-sm fw-bold" style="background:#fff;color:var(--ink);border:2px solid var(--line-strong);padding:6px 14px;" onclick="cerrarReporte()"><i class="fas fa-xmark me-1"></i> CERRAR</button>
             </div>
         </div>
         <div class="no-print d-flex flex-wrap gap-2 align-items-center" style="padding:12px 24px;border-bottom:3px solid var(--line-strong);background:var(--surface);">

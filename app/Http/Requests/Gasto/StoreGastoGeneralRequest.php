@@ -117,6 +117,10 @@ class StoreGastoGeneralRequest extends FormRequest
             'id_banco' => $this->integer('id_banco') ?: null,
             'id_proveedor' => $this->integer('id_proveedor') ?: null,
             'nro_comprobante' => $this->input('nro_comprobante'),
+            // Solo tiene sentido a CREDITO: es el vencimiento del debito.
+            'fecha_limite_pago' => $this->input('condicion_pago') === 'CREDITO'
+                ? ($this->input('fecha_limite_pago') ?: null)
+                : null,
             'observaciones' => $this->input('observaciones'),
             'es_devolucion' => GastoService::esDevolucion($monto),
         ];

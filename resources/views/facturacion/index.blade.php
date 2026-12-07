@@ -28,7 +28,11 @@
 }
 .tab-btn.active {
     background: var(--primary) !important;
-    color: var(--primary) !important;
+    color: #fff !important;
+    border-right:4px solid var(--line);
+}
+.tab-btn.active i {
+    color: #fff !important;
 }
 .tab-btn:not(.active) {
     background: #fff;
@@ -90,15 +94,15 @@
         <!-- Filtros fletes -->
         <div class="p-3 mb-3" style="background:var(--primary);color:#fff;border:4px solid var(--line);">
             <div class="row g-2 align-items-end">
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <label class="fw-bold d-block mb-1 small">FECHA INICIO</label>
                     <input type="date" class="form-control fw-bold" id="filtroFletesInicio" style="border-radius:10px;border:3px solid var(--line-strong);padding:8px;">
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <label class="fw-bold d-block mb-1 small">FECHA FIN</label>
                     <input type="date" class="form-control fw-bold" id="filtroFletesFin" style="border-radius:10px;border:3px solid var(--line-strong);padding:8px;">
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <label class="fw-bold d-block mb-1 small">ESTADO</label>
                     <select class="form-control fw-bold" id="filtroFletesEstado" style="border-radius:10px;border:3px solid var(--line-strong);padding:8px;">
                         <option value="">TODOS</option>
@@ -109,7 +113,13 @@
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <button class="btn fw-bold w-100" style="border:3px solid var(--line-strong);background: var(--primary);color:#fff;padding:8px;" onclick="cargarFletes()">
+                    <label class="fw-bold d-block mb-1 small">RUTA</label>
+                    <select class="form-control fw-bold" id="filtroFletesRuta" style="border-radius:10px;border:3px solid var(--line-strong);padding:8px;">
+                        <option value="">TODAS LAS RUTAS</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button class="btn fw-bold w-100" style="border:3px solid var(--line-strong);background: var(--primary);color:#fff;padding:8px;" onclick="cargarFletes(1)">
                         <i class="fas fa-search"></i> FILTRAR
                     </button>
                 </div>
@@ -144,6 +154,7 @@
                     <tbody id="fletesBody"></tbody>
                 </table>
             </div>
+            <div id="fletesPagination" class="mt-3"></div>
         </div>
     </div>
 
@@ -176,8 +187,10 @@
                     <input type="date" class="form-control fw-bold" id="filterFechaFin" style="border-radius:10px;border:3px solid var(--line-strong);padding:10px;">
                 </div>
                 <div class="col-md-3">
-                    <label class="fw-bold d-block mb-1 small">CLIENTE</label>
-                    <input type="text" class="form-control fw-bold" id="filterCliente" style="border-radius:10px;border:3px solid var(--line-strong);padding:10px;" placeholder="Buscar cliente...">
+                    <label class="fw-bold d-block mb-1 small">RUTA</label>
+                    <select class="form-control fw-bold" id="filterRuta" style="border-radius:10px;border:3px solid var(--line-strong);padding:10px;">
+                        <option value="">TODAS LAS RUTAS</option>
+                    </select>
                 </div>
                 <div class="col-md-3">
                     <button class="btn fw-bold w-100" style="border:3px solid var(--line-strong);background: var(--primary);color:#fff;padding:10px;" onclick="cargarPendientes()">
@@ -351,6 +364,19 @@
                     <input type="text" class="form-control fw-bold" id="modalClienteNombre" style="border-radius:10px;border:3px solid var(--line-strong);padding:12px;font-size:1rem;" placeholder="Nombre del cliente">
                 </div>
                 <div class="col-12">
+                    <label class="fw-bold text-uppercase small">FORMA DE PAGO <span class="text-danger">*</span></label>
+                    <select class="form-control fw-bold" id="modalTipoPago" style="border-radius:10px;border:3px solid var(--line-strong);padding:12px;font-size:1rem;" onchange="toggleBancoFactura()">
+                        <option value="EFECTIVO">EFECTIVO (CAJA)</option>
+                        <option value="BANCO">BANCO / TRANSFERENCIA</option>
+                    </select>
+                </div>
+                <div class="col-12" id="modalBancoWrap" style="display:none;">
+                    <label class="fw-bold text-uppercase small">BANCO <span class="text-danger">*</span></label>
+                    <select class="form-control fw-bold" id="modalIdBanco" style="border-radius:10px;border:3px solid var(--line-strong);padding:12px;font-size:1rem;">
+                        <option value="">SELECCIONE BANCO...</option>
+                    </select>
+                </div>
+                <div class="col-12">
                     <div class="p-3 fw-bold fs-5 text-center" style="background:var(--primary);color:#fff;border:3px solid var(--line-strong);" id="modalTotal">TOTAL: Bs. 0.00</div>
                 </div>
             </div>
@@ -428,7 +454,41 @@ function cargarCombos() {
             selT.innerHTML = '<option value="">SELECCIONE RUTA...</option>' +
                 tramosList.map(t => `<option value="${t.id_tramo}" data-origen="${window.esc(t.origen || '')}" data-destino="${window.esc(t.destino || '')}" data-precio-ton="${t.precio_dolar_tonelada || 0}" data-km="${t.kilometros || 0}">${window.esc(t.origen || '')} → ${window.esc(t.destino || '')}</option>`).join('');
         }
+
+        // Filtro de RUTA del listado general de fletes.
+        const filtroRuta = document.getElementById('filtroFletesRuta');
+        if (filtroRuta) {
+            filtroRuta.innerHTML = '<option value="">TODAS LAS RUTAS</option>' +
+                tramosList.map(t => `<option value="${t.id_tramo}">${window.esc(t.origen || '')} → ${window.esc(t.destino || '')}</option>`).join('');
+        }
+
+        // Filtro de RUTA de la pestaña FACTURACIÓN (lote por facturar).
+        const filterRuta = document.getElementById('filterRuta');
+        if (filterRuta) {
+            filterRuta.innerHTML = '<option value="">TODAS LAS RUTAS</option>' +
+                tramosList.map(t => `<option value="${t.id_tramo}">${window.esc(t.origen || '')} → ${window.esc(t.destino || '')}</option>`).join('');
+        }
     });
+
+    // Cuentas para cobrar la factura por banco.
+    fetch('{{ url("api/bancos") }}', { headers: { 'Accept': 'application/json' } })
+    .then(r => r.json())
+    .then(res => {
+        if (!res.success) return;
+        const sel = document.getElementById('modalIdBanco');
+        if (!sel) return;
+        const activos = (res.data || []).filter(b => String(b.estado || 'ACTIVO').toUpperCase() === 'ACTIVO');
+        sel.innerHTML = '<option value="">SELECCIONE BANCO...</option>' +
+            activos.map(b => `<option value="${b.id_banco}">${window.esc(b.nombre_banco)} - ${window.esc(b.numero_cuenta || '')} (${window.esc(b.moneda || 'BOB')})</option>`).join('');
+    });
+}
+
+/** Muestra u oculta el selector de banco segun la forma de pago. */
+function toggleBancoFactura() {
+    const esBanco = document.getElementById('modalTipoPago').value === 'BANCO';
+    document.getElementById('modalBancoWrap').style.display = esBanco ? 'block' : 'none';
+    document.getElementById('modalIdBanco').required = esBanco;
+    if (!esBanco) document.getElementById('modalIdBanco').value = '';
 }
 
 function switchTab(tab) {
@@ -448,18 +508,23 @@ function switchTab(tab) {
 // ================================================================
 // TAB 1: FLETES (todos los ingresos)
 // ================================================================
-function cargarFletes() {
+function cargarFletes(page = 1) {
     const params = new URLSearchParams();
     const fi = document.getElementById('filtroFletesInicio').value;
     const ff = document.getElementById('filtroFletesFin').value;
     const est = document.getElementById('filtroFletesEstado').value;
+    const ruta = document.getElementById('filtroFletesRuta')?.value;
     if (fi) params.append('fecha_inicio', fi);
     if (ff) params.append('fecha_fin', ff);
     if (est) params.append('estado', est);
+    if (ruta) params.append('id_tramo', ruta);
+    params.append('page', page);
+    params.append('limit', 25);
 
     document.getElementById('fletesLoading').style.display = 'block';
     document.getElementById('fletesContainer').style.display = 'none';
     document.getElementById('fletesEmpty').style.display = 'none';
+    document.getElementById('fletesPagination').innerHTML = '';
 
     fetch('{{ url("api/facturacion") }}?' + params.toString(), {
         headers: { 'Accept': 'application/json' }
@@ -473,6 +538,8 @@ function cargarFletes() {
             return;
         }
         if (res.data.length === 0) {
+            // Si quedamos en una pagina que ya no existe, volvemos a la anterior.
+            if (page > 1 && res.pagination) { cargarFletes(page - 1); return; }
             document.getElementById('fletesEmpty').style.display = 'block';
             return;
         }
@@ -505,12 +572,53 @@ function cargarFletes() {
                 </td>
             </tr>`;
         }).join('');
+
+        renderPaginacionFletes(res.pagination || null, page);
     })
     .catch(() => {
         document.getElementById('fletesLoading').style.display = 'none';
         document.getElementById('fletesEmpty').innerHTML = '<i class="fas fa-truck" style="font-size:64px;opacity:.2;"></i><h3 class="mt-3 fw-bold text-danger">ERROR DE CONEXIÓN</h3>';
         document.getElementById('fletesEmpty').style.display = 'block';
     });
+}
+
+/**
+ * Controles de pagina del listado general de fletes (25 por pagina).
+ * Muestra solo un bloque de paginas alrededor de la actual.
+ */
+function renderPaginacionFletes(pagination, page) {
+    const cont = document.getElementById('fletesPagination');
+    if (!cont) return;
+    if (!pagination || pagination.pages <= 1) {
+        cont.innerHTML = pagination
+            ? `<div class="text-end fw-bold small">${pagination.total} flete(s)</div>`
+            : '';
+        return;
+    }
+
+    const total = pagination.pages;
+    const desde = Math.max(1, page - 2);
+    const hasta = Math.min(total, page + 2);
+    let botones = '';
+
+    const boton = (p, texto, activo = false, disabled = false) => {
+        const estilo = activo
+            ? 'background:var(--primary);color:#fff;border:3px solid var(--line-strong);'
+            : 'background:#fff;color:var(--ink);border:3px solid var(--line-strong);';
+        return `<button class="btn btn-sm fw-bold" style="${estilo}padding:6px 12px;" ${disabled ? 'disabled' : ''} onclick="cargarFletes(${p})">${texto}</button>`;
+    };
+
+    botones += boton(page - 1, '<i class="fas fa-chevron-left"></i>', false, page <= 1);
+    if (desde > 1) botones += boton(1, '1') + (desde > 2 ? '<span class="fw-bold px-1">…</span>' : '');
+    for (let p = desde; p <= hasta; p++) botones += boton(p, p, p === page);
+    if (hasta < total) botones += (hasta < total - 1 ? '<span class="fw-bold px-1">…</span>' : '') + boton(total, total);
+    botones += boton(page + 1, '<i class="fas fa-chevron-right"></i>', false, page >= total);
+
+    cont.innerHTML = `
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="fw-bold small">Página ${page} de ${total} · ${pagination.total} flete(s)</div>
+            <div class="d-flex flex-wrap gap-1">${botones}</div>
+        </div>`;
 }
 
 function editarFlete(id) {
@@ -758,8 +866,9 @@ function renderFacturaCard(f) {
                 <div><small class="fw-bold">ESTADO</small><p class="mb-0"><span class="badge fw-bold px-3 py-2" style="border:2px solid var(--line-strong);font-size:.9rem;background:${badgeBg};color:${badgeColor};">${badgeLabel}</span></p></div>
                 <div><small class="fw-bold">FLETES</small><p class="mb-0 fw-bold">${f.cantidad_fletes} flete(s)</p></div>
             </div>
-            <div class="d-flex gap-2 mt-2 mt-md-0">
+                <div class="d-flex gap-2 mt-2 mt-md-0 flex-wrap">
                 <button class="btn btn-sm fw-bold d-flex align-items-center gap-1" style="border:3px solid var(--line-strong);background: var(--primary);color:#fff;padding:8px 14px;" onclick="event.stopPropagation();toggleDetalle('${f.numero_factura}')"><i class="fas fa-eye"></i> VER FLETES</button>
+                <button class="btn btn-sm fw-bold d-flex align-items-center gap-1" style="border:3px solid var(--line-strong);background:#fff;color:var(--ink);padding:8px 14px;" onclick="event.stopPropagation();imprimirFactura('${f.numero_factura}')"><i class="fas fa-print"></i> IMPRIMIR</button>
                 <button class="btn btn-sm fw-bold d-flex align-items-center gap-1" style="border:3px solid var(--line-strong);padding:8px 14px;background:${esCobrado ? 'var(--sun-soft)' : 'var(--mint)'};color: var(--ink);" onclick="event.stopPropagation();toggleCobrado('${f.numero_factura}','${f.estado_factura}')">
                     <i class="fas ${esCobrado ? 'fa-undo' : 'fa-check-circle'}"></i> ${esCobrado ? 'MARCAR POR COBRAR' : 'MARCAR COBRADO'}
                 </button>
@@ -790,13 +899,21 @@ function toggleDetalle(numeroFactura) {
         const tabla = document.getElementById('tabla_' + numeroFactura);
         if (res.data.length === 0) { tabla.innerHTML = '<div class="text-center py-3">No se encontraron fletes</div>'; }
         else {
-            tabla.innerHTML = `<table class="table mb-0" style="font-size:.95rem;">
+            tabla.innerHTML = `<div class="d-flex justify-content-end p-2" style="background:var(--surface);border-bottom:2px solid var(--line-strong);">
+                <button class="btn btn-sm fw-bold d-flex align-items-center gap-1" style="border:3px solid var(--line-strong);background:#fff;color:var(--ink);padding:6px 14px;" onclick="imprimirFactura('${numeroFactura}')"><i class="fas fa-print"></i> IMPRIMIR FACTURA</button>
+            </div>
+            <table class="table mb-0" style="font-size:.95rem;">
                 <thead><tr><th class="fw-bold" style="background:var(--line);border-bottom:2px solid var(--line-strong);padding:10px;">FECHA</th><th class="fw-bold" style="background:var(--line);border-bottom:2px solid var(--line-strong);padding:10px;">N° DOC</th><th class="fw-bold" style="background:var(--line);border-bottom:2px solid var(--line-strong);padding:10px;">UNIDAD</th><th class="fw-bold" style="background:var(--line);border-bottom:2px solid var(--line-strong);padding:10px;">RUTA</th><th class="fw-bold" style="background:var(--line);border-bottom:2px solid var(--line-strong);padding:10px;">MONTO</th><th class="fw-bold" style="background:var(--line);border-bottom:2px solid var(--line-strong);padding:10px;">TIPO CAMBIO</th><th class="fw-bold" style="background:var(--line);border-bottom:2px solid var(--line-strong);padding:10px;">TONELADAS</th><th class="fw-bold" style="background:var(--line);border-bottom:2px solid var(--line-strong);padding:10px;">CHOFER</th></tr></thead>
                 <tbody>${res.data.map(fl => `<tr><td style="padding:10px;">${fl.fecha_ingreso}</td><td style="padding:10px;"><span class="font-monospace fw-bold">${fl.nro_documento || '—'}</span></td><td style="padding:10px;">${fl.placa_vehiculo || '—'}</td><td style="padding:10px;">${getRuta(fl)}</td><td style="padding:10px;" class="fw-bold">${formatCurrency(fl.monto)}</td><td style="padding:10px;" class="fw-bold font-monospace">${fl.tipo_cambio ? 'Bs ' + parseFloat(fl.tipo_cambio).toFixed(2) : '—'}</td><td style="padding:10px;">${fl.toneladas || '—'}</td><td style="padding:10px;">${fl.conductor_asignado || '—'}</td></tr>`).join('')}</tbody>
             </table>`;
         }
         tabla.style.display = 'block';
     });
+}
+
+/** Abre la factura imprimible con montos, cambio y precio por tonelada. */
+function imprimirFactura(numeroFactura) {
+    window.open('{{ url("facturacion/factura") }}/' + encodeURIComponent(numeroFactura) + '/imprimir', '_blank');
 }
 
 function toggleCobrado(numeroFactura, estadoActual) {
@@ -824,10 +941,10 @@ function cargarPendientes() {
     params.append('page', '1'); params.append('limit', '100'); params.append('estado', 'PENDIENTE');
     const fi = document.getElementById('filterFechaInicio').value;
     const ff = document.getElementById('filterFechaFin').value;
-    const fc = document.getElementById('filterCliente').value;
+    const fc = document.getElementById('filterRuta')?.value;
     if (fi) params.append('fecha_inicio', fi);
     if (ff) params.append('fecha_fin', ff);
-    if (fc) params.append('cliente', fc);
+    if (fc) params.append('id_tramo', fc);
     document.getElementById('pendientesLoading').style.display = 'block';
     document.getElementById('pendientesContainer').innerHTML = '';
     actualizarSelectionBar();
@@ -896,6 +1013,7 @@ function abrirModalFacturar() {
     document.getElementById('modalCount').textContent = seleccionadas.size;
     document.getElementById('modalTotal').textContent = 'TOTAL: ' + formatCurrency(total);
     document.getElementById('modalFacturar').style.display = 'flex';
+    toggleBancoFactura();
 }
 
 function cerrarModalFacturar() {
@@ -905,8 +1023,11 @@ function cerrarModalFacturar() {
 function confirmarBatchFacturar() {
     const numeroFactura = document.getElementById('modalNumeroFactura').value.trim();
     const clienteNombre = document.getElementById('modalClienteNombre').value.trim();
+    const tipoPago = document.getElementById('modalTipoPago').value;
+    const idBanco = tipoPago === 'BANCO' ? document.getElementById('modalIdBanco').value : null;
     if (!numeroFactura) { Swal.fire('Requerido', 'El número de factura es obligatorio', 'warning'); return; }
     if (!clienteNombre) { Swal.fire('Requerido', 'La razón social es obligatoria', 'warning'); return; }
+    if (tipoPago === 'BANCO' && !idBanco) { Swal.fire('Requerido', 'Seleccione el banco donde se cobrará la factura', 'warning'); return; }
     document.getElementById('btnConfirmarFactura').disabled = true;
     document.getElementById('btnConfirmarFactura').innerHTML = '<i class="fas fa-spinner fa-spin"></i> FACTURANDO...';
     fetch('{{ url("api/facturacion/batch-facturar") }}', {
@@ -917,6 +1038,8 @@ function confirmarBatchFacturar() {
             numero_factura: numeroFactura,
             fecha_factura: document.getElementById('modalFechaFactura').value,
             cliente_nombre: clienteNombre,
+            tipo_pago: tipoPago,
+            id_banco: idBanco,
         })
     })
     .then(r => r.json())
@@ -928,6 +1051,9 @@ function confirmarBatchFacturar() {
             document.getElementById('modalFacturar').style.display = 'none';
             document.getElementById('modalNumeroFactura').value = '';
             document.getElementById('modalClienteNombre').value = '';
+            document.getElementById('modalTipoPago').value = 'EFECTIVO';
+            document.getElementById('modalIdBanco').value = '';
+            toggleBancoFactura();
             seleccionadas.clear();
             cargarListado(); cargarPendientes(); cargarFletes();
         } else { Swal.fire('Error', res.message || 'Error al facturar', 'error'); }

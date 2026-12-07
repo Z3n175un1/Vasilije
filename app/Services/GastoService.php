@@ -123,6 +123,7 @@ final class GastoService
             'id_banco' => ['nullable', 'integer', 'exists:bancos,id_banco'],
             'id_proveedor' => ['nullable', 'integer', 'exists:proveedores,id_proveedor'],
             'nro_comprobante' => ['nullable', 'string', 'max:50'],
+            'fecha_limite_pago' => ['nullable', 'date'],
             'observaciones' => ['nullable', 'string', 'max:2000'],
         ];
     }

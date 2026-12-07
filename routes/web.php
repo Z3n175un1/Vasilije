@@ -15,6 +15,7 @@ use App\Http\Controllers\ItemController;
 use App\Http\Controllers\MantenimientoController;
 use App\Http\Controllers\PersonalController;
 use App\Http\Controllers\ProveedorController;
+use App\Http\Controllers\ReparticionController;
 use App\Http\Controllers\ReporteController;
 use App\Http\Controllers\TramoController;
 use App\Http\Controllers\UserController;
@@ -95,6 +96,8 @@ Route::middleware('auth')->group(function (): void {
         // Facturacion
         Route::get('/facturacion', [FacturacionController::class, 'index'])->name('facturacion.index');
         Route::get('/facturacion/nuevo', [FacturacionController::class, 'create'])->name('facturacion.create');
+        Route::get('/facturacion/factura/{numero}/imprimir', [FacturacionController::class, 'imprimirFactura'])
+            ->name('facturacion.factura.imprimir');
         Route::get('/facturacion/{id}/editar', [FacturacionController::class, 'edit'])->name('facturacion.edit');
 
         // Gastos
@@ -102,6 +105,10 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/gastos/nuevo', [GastoController::class, 'create'])->name('gastos.create');
         Route::get('/gastos/crear', [GastoController::class, 'create'])->name('gastos.crear');
         Route::get('/gastos/{id}/editar', [GastoController::class, 'edit'])->name('gastos.edit');
+
+        // Reparticion de gastos (cuotas / destinos)
+        Route::get('/reparticion', [ReparticionController::class, 'index'])
+            ->middleware('lectura:gastos_generales')->name('reparticion.index');
 
         // Gastos generales
         Route::get('/gastos-generales', [GastoGeneralController::class, 'index'])->name('gastos-generales.index');
@@ -187,6 +194,10 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/gastos-generales', [GastoGeneralController::class, 'store'])->name('gastos-generales.store');
         Route::put('/gastos-generales/{id}', [GastoGeneralController::class, 'update'])->name('gastos-generales.update');
 
+        // Reparticion de gastos
+        Route::post('/reparticion', [ReparticionController::class, 'store'])
+            ->middleware('escritura:gastos_generales')->name('reparticion.store');
+
         // Bancos y proveedores
         Route::get('/bancos/nuevo', [BancoController::class, 'create'])->name('bancos.create');
         Route::post('/bancos', [BancoController::class, 'store'])->name('bancos.store');
@@ -207,6 +218,8 @@ Route::middleware('auth')->group(function (): void {
         Route::delete('/bancos/{id}', [BancoController::class, 'destroy'])->name('bancos.destroy');
         Route::delete('/proveedores/{id}', [ProveedorController::class, 'destroy'])->name('proveedores.destroy');
         Route::delete('/gastos-generales/{id}', [GastoGeneralController::class, 'destroy'])->name('gastos-generales.destroy');
+        Route::delete('/reparticion/{id}', [ReparticionController::class, 'destroy'])
+            ->middleware('borrado:gastos_generales')->name('reparticion.destroy');
     });
 
     // --- Anulacion: requiere admin o supervisor --------------------------

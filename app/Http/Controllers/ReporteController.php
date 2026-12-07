@@ -70,7 +70,10 @@ class ReporteController extends Controller
         $consumos = $this->getConsumos($desde, $hasta, $tipo, $vehiculo);
 
         $movimientos = $gastos->concat($ingresos)->concat($consumos)
-            ->sortByDesc('fecha')->values();
+            // Ultimo registrado primero: la fecha manda y el id desempata
+            // dentro del mismo dia, para que el alta mas reciente aparezca
+            // arriba y no en el orden en que se concatenaron las colecciones.
+            ->sortBy([['fecha', 'desc'], ['id', 'desc']])->values();
 
         $totalIngresos = round($ingresos->sum('ingreso'), 2);
         $totalEgresos = round($gastos->sum('egreso') + $consumos->sum('egreso'), 2);
@@ -443,7 +446,8 @@ private function getConsumos(string $desde, string $hasta, string $tipo, ?int $v
         }
 
         return [
-            'todo' => $gastos->concat($ingresos)->concat($consumos)->sortByDesc('fecha')->values(),
+            'todo' => $gastos->concat($ingresos)->concat($consumos)
+                ->sortBy([['fecha', 'desc'], ['id', 'desc']])->values(),
             'totalIngresos' => round($ingresos->sum('ingreso'), 2),
             'totalEgresos' => round($gastos->sum('egreso') + $consumos->sum('egreso'), 2),
             'totalDevoluciones' => round(

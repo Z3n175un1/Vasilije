@@ -147,6 +147,7 @@ class GastoGeneralController extends Controller
                 'gg.monto',
                 'gg.fecha_gasto',
                 'gg.condicion_pago',
+                'gg.fecha_limite_pago',
                 'gg.nro_comprobante',
                 'gg.observaciones',
                 'gg.estado',
@@ -173,7 +174,8 @@ class GastoGeneralController extends Controller
                 'g.concepto',
                 'g.monto',
                 'g.fecha_gasto',
-                DB::raw("'CONTADO' as condicion_pago"),
+                DB::raw("COALESCE(g.condicion_pago, 'CONTADO') as condicion_pago"),
+                'g.fecha_limite_pago',
                 'g.nro_documento as nro_comprobante',
                 'g.descripcion as observaciones',
                 DB::raw("'ACTIVO' as estado"),
@@ -193,10 +195,17 @@ class GastoGeneralController extends Controller
             $legacy->where('g.fecha_gasto', '<=', $request->date('fecha_fin'));
         }
 
+        $this->aplicarFiltroPago($legacy, $request, 'g');
+
         $data = $nuevos->get()->concat($legacy->get())->sortByDesc('fecha_gasto')->values();
 
         $total = $data->sum(fn ($g) => (float) $g->monto);
         $devoluciones = $data->where('es_devolucion', true)->sum(fn ($g) => (float) $g->monto);
+
+        // Pago pendiente (debito): gastos a CREDITO que aun no se pagaron.
+        $pendientes = $data->filter(
+            fn ($g) => strtoupper((string) $g->condicion_pago) === 'CREDITO' && ! (bool) $g->es_devolucion
+        );
 
         return response()->json([
             'success' => true,
@@ -205,6 +214,8 @@ class GastoGeneralController extends Controller
                 'total' => round($total, 2),
                 'total_devoluciones' => round($devoluciones, 2),
                 'cantidad' => $data->count(),
+                'total_pendiente' => round($pendientes->sum(fn ($g) => (float) $g->monto), 2),
+                'cantidad_pendiente' => $pendientes->count(),
             ],
         ]);
     }
@@ -241,6 +252,23 @@ class GastoGeneralController extends Controller
 
         if ($request->filled('fecha_fin')) {
             $query->where('gg.fecha_gasto', '<=', $request->date('fecha_fin'));
+        }
+
+        $this->aplicarFiltroPago($query, $request, 'gg');
+    }
+
+    /** Filtra por estado del pago: debito pendiente o ya pagado. */
+    private function aplicarFiltroPago($query, Request $request, string $alias): void
+    {
+        $estado = strtoupper((string) $request->query('estado_pago', ''));
+
+        if ($estado === 'PENDIENTE') {
+            $query->where("{$alias}.condicion_pago", 'CREDITO');
+        } elseif ($estado === 'PAGADO') {
+            $query->where(function ($q) use ($alias): void {
+                $q->whereNull("{$alias}.condicion_pago")
+                    ->orWhere("{$alias}.condicion_pago", '<>', 'CREDITO');
+            });
         }
     }
 

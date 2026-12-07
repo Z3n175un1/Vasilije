@@ -237,16 +237,17 @@
                                 ['route' => 'personal.index', 'label' => 'PERSONAL', 'icon' => 'fa-users', 'cap' => 'ver:personal'],
                                 ['route' => 'tramos.index', 'label' => 'RUTAS', 'icon' => 'fa-route', 'cap' => 'ver:tramos'],
                                 ['route' => 'bancos.index', 'label' => 'BANCOS', 'icon' => 'fa-university', 'cap' => 'ver:bancos'],
-                                ['route' => 'grupos.index', 'label' => 'GRUPOS', 'icon' => 'fa-layer-group', 'cap' => 'ver:grupos'],
+                                ['route' => 'grupos.index', 'label' => 'GRUPOS ALMACEN', 'icon' => 'fa-layer-group', 'cap' => 'ver:grupos'],
                                 ['route' => 'items.index', 'label' => 'ÍTEMS', 'icon' => 'fa-box', 'cap' => 'ver:items'],
                                 ['route' => 'proveedores.index', 'label' => 'PROVEEDORES', 'icon' => 'fa-handshake', 'cap' => 'ver:proveedores'],
+                                ['route' => 'grupos-gastos.index', 'label' => 'GRUPOS GASTOS', 'icon' => 'fa-sitemap', 'cap' => 'ver:clasificadores'],
                             ]),
 
                             'TRANSACCIONES' => $seccion('fa-arrow-right-arrow-left', [
                                 ['route' => 'dashboard.index', 'label' => 'UNIDADES', 'icon' => 'fa-truck', 'cap' => 'ver:vehiculos'],
                                 ['route' => 'almacen.index', 'label' => 'MOV. ALMACÉN', 'icon' => 'fa-warehouse', 'cap' => 'ver:almacen'],
                                 ['route' => 'gastos-generales.index', 'label' => 'GASTOS', 'icon' => 'fa-file-invoice-dollar', 'cap' => 'ver:gastos_generales'],
-                                ['route' => 'grupos-gastos.index', 'label' => 'GRUPOS GASTOS', 'icon' => 'fa-sitemap', 'cap' => 'ver:clasificadores'],
+                                ['route' => 'reparticion.index', 'label' => 'REPARTICIÓN', 'icon' => 'fa-diagram-project', 'cap' => 'ver:gastos_generales'],
                             ]),
                         ];
 

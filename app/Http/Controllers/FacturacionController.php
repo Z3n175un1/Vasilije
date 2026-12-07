@@ -14,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Throwable;
 
@@ -209,8 +210,8 @@ unset($datos['estado_factura'], $datos['nro_documento']);
             $query->where('global.ingresos.fecha_ingreso', '<=', $request->date('fecha_fin'));
         }
 
-        if ($request->filled('cliente')) {
-            $query->where('global.ingresos.cliente_nombre', 'ilike', '%' . $request->string('cliente')->value() . '%');
+        if ($request->filled('id_tramo')) {
+            $query->where('global.ingresos.id_tramo', $request->integer('id_tramo'));
         }
 
         $pagina = max(1, $request->integer('page', 1));
@@ -267,9 +268,19 @@ unset($datos['estado_factura'], $datos['nro_documento']);
             'numero_factura' => ['required', 'string', 'max:50'],
             'fecha_factura' => ['required', 'date'],
             'cliente_nombre' => ['required', 'string', 'max:200'],
+            // Forma de cobro del lote: caja (efectivo) o una cuenta bancaria.
+            'tipo_pago' => ['nullable', 'string', 'in:EFECTIVO,BANCO'],
+            'id_banco' => [
+                'nullable',
+                'integer',
+                Rule::exists('bancos', 'id_banco'),
+                'required_if:tipo_pago,BANCO',
+            ],
         ]);
 
         $ids = array_map('intval', $validado['ids']);
+        $tipoPago = $validado['tipo_pago'] ?? 'EFECTIVO';
+        $idBanco = $tipoPago === 'BANCO' ? ($validado['id_banco'] ?? null) : null;
 
         // Solo se facturan fletes que siguen PENDIENTE: evita facturar dos
         // veces por una doble pulsacion o un reintento de red.
@@ -281,6 +292,8 @@ unset($datos['estado_factura'], $datos['nro_documento']);
                 'fecha_factura' => $validado['fecha_factura'],
                 'cliente_nombre' => $validado['cliente_nombre'],
                 'estado_factura' => EstadoFactura::Facturada->value,
+                'tipo_pago' => $tipoPago,
+                'id_banco' => $idBanco,
             ]);
 
         $this->auditoria->registrar('LOTE_FACTURADO', 'facturacion', "Factura {$validado['numero_factura']}", [
@@ -340,9 +353,106 @@ unset($datos['estado_factura'], $datos['nro_documento']);
             $query->where('global.ingresos.fecha_ingreso', '<=', $request->date('fecha_fin'));
         }
 
+        if ($request->filled('id_tramo')) {
+            $query->where('global.ingresos.id_tramo', $request->integer('id_tramo'));
+        }
+
+        // Paginacion: el mas reciente primero, 25 por pagina por defecto.
+        $pagina = max(1, $request->integer('page', 1));
+        $limite = min(max(1, $request->integer('limit', 25)), 100);
+        $total = (clone $query)->count();
+
+        $data = $query
+            ->orderByDesc('global.ingresos.fecha_ingreso')
+            ->orderByDesc('global.ingresos.id_ingreso')
+            ->skip(($pagina - 1) * $limite)
+            ->take($limite)
+            ->get();
+
         return response()->json([
             'success' => true,
-            'data' => $query->orderByDesc('global.ingresos.fecha_ingreso')->get(),
+            'data' => $data,
+            'pagination' => [
+                'total' => $total,
+                'page' => $pagina,
+                'limit' => $limite,
+                'pages' => (int) ceil($total / $limite),
+            ],
+        ]);
+    }
+
+    /**
+     * Factura imprimible: los montos y el tipo de cambio con los que se
+     * emitio el lote, mas el detalle de cada flete.
+     */
+    public function imprimirFactura(string $numero): View
+    {
+        $fletes = DB::table('global.ingresos as i')
+            ->leftJoin('global.vehiculos as v', 'i.id_vehiculo', '=', 'v.id_vehiculo')
+            ->leftJoin('global.personal as p', 'i.id_personal', '=', 'p.id_personal')
+            ->leftJoin('global.tramos as t', 'i.id_tramo', '=', 't.id_tramo')
+            ->leftJoin('global.bancos as b', 'i.id_banco', '=', 'b.id_banco')
+            ->where('i.numero_factura', $numero)
+            ->where('i.estado_factura', '!=', EstadoFactura::Anulada->value)
+            ->orderBy('i.fecha_ingreso')
+            ->orderBy('i.id_ingreso')
+            ->select(
+                'i.*',
+                'v.placa_vehiculo',
+                'b.nombre_banco',
+                DB::raw("COALESCE(CONCAT(p.nombres, ' ', p.apellidos), '') as conductor_asignado"),
+                DB::raw('COALESCE(t.origen, i.origen, \'\') as origen_real'),
+                DB::raw('COALESCE(t.destino, i.destino, \'\') as destino_real')
+            )
+            ->get();
+
+        if ($fletes->isEmpty()) {
+            abort(404, 'Factura no encontrada.');
+        }
+
+        $totalBs = round((float) $fletes->sum('monto'), 2);
+
+        // Los fletes viejos pueden no tener monto_usd: se reconstruye con su
+        // tipo de cambio para que el total en dolares no quede en cero.
+        $totalUsd = round((float) $fletes->sum(function ($f): float {
+            if ($f->monto_usd !== null) {
+                return (float) $f->monto_usd;
+            }
+
+            $tc = (float) ($f->tipo_cambio ?? 0);
+
+            return $tc > 0 ? (float) $f->monto / $tc : 0.0;
+        }), 2);
+
+        $toneladas = round((float) $fletes->sum('toneladas'), 2);
+
+        $tiposCambio = $fletes
+            ->pluck('tipo_cambio')
+            ->filter(fn ($tc) => $tc !== null && (float) $tc > 0)
+            ->map(fn ($tc) => (float) $tc)
+            ->values();
+
+        $banco = $fletes->firstWhere('nombre_banco', '!=', null)?->nombre_banco;
+
+        $factura = [
+            'numero_factura' => $numero,
+            'fecha_factura' => $fletes->first()->fecha_factura,
+            'cliente_nombre' => $fletes->first()->cliente_nombre,
+            'cantidad_fletes' => $fletes->count(),
+            'total_bs' => $totalBs,
+            'total_usd' => $totalUsd,
+            'toneladas' => $toneladas,
+            'precio_ton_usd' => $toneladas > 0 ? round($totalUsd / $toneladas, 2) : 0,
+            'precio_ton_bs' => $toneladas > 0 ? round($totalBs / $toneladas, 2) : 0,
+            'tipo_cambio_min' => $tiposCambio->min(),
+            'tipo_cambio_max' => $tiposCambio->max(),
+            'forma_pago' => $banco ? 'BANCO: ' . $banco : 'EFECTIVO (CAJA)',
+            'estado_factura' => $fletes->first()->estado_factura,
+        ];
+
+        return view('facturacion.imprimir-factura', [
+            'factura' => $factura,
+            'fletes' => $fletes,
         ]);
     }
 

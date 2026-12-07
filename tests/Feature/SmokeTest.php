@@ -328,15 +328,15 @@ class SmokeTest extends TestCase
 
         // Cada enlace debe seguir dentro de la sección correcta.
         $this->assertMatchesRegularExpression(
-            '/CATÁLOGOS.*?PERSONAL.*?RUTAS/s',
+            '/CATÁLOGOS.*?PERSONAL.*?RUTAS.*?GRUPOS GASTOS/s',
             $contenido,
-            'Personal y Rutas deben caer dentro de Catálogos.'
+            'Personal, Rutas y los Grupos de gastos deben caer dentro de Catálogos.'
         );
 
         $this->assertMatchesRegularExpression(
-            '/TRANSACCIONES.*?UNIDADES.*?GASTOS.*?GRUPOS GASTOS/s',
+            '/TRANSACCIONES.*?UNIDADES.*?GASTOS/s',
             $contenido,
-            'Transacciones debe contener Unidades, Gastos y los Grupos de gastos.'
+            'Transacciones debe contener Unidades y Gastos.'
         );
     }
 
