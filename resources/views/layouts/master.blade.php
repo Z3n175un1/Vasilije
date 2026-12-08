@@ -433,6 +433,7 @@
                         type="button"
                         class="btn font-bold w-100 py-3"
                         id="logoutBtn"
+                        style="background:#dc3545;color:#fff;border:3px solid var(--line-strong);box-shadow:3px 3px 0 var(--line);font-weight:800;letter-spacing:.5px;"
                     >
 
                         <i class="fas fa-power-off me-2"></i>

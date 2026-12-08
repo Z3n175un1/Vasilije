@@ -74,11 +74,11 @@
         <button class="tab-btn active" id="tabFletes" onclick="switchTab('fletes')">
             <i class="fas fa-truck me-2"></i> FLETES
         </button>
-        <button class="tab-btn" id="tabListado" onclick="switchTab('listado')">
-            <i class="fas fa-list me-2"></i> FACTURAS
-        </button>
         <button class="tab-btn" id="tabFacturacion" onclick="switchTab('facturacion')">
             <i class="fas fa-file-invoice me-2"></i> FACTURACIÓN
+        </button>
+        <button class="tab-btn" id="tabListado" onclick="switchTab('listado')">
+            <i class="fas fa-list me-2"></i> FACTURAS
         </button>
     </div>
 
