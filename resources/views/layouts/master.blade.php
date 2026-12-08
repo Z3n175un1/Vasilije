@@ -60,6 +60,41 @@
     <link rel="stylesheet" href="{{ asset('styles/app-vibrant.css') }}">
     <link rel="stylesheet" href="{{ asset('styles/bento-shape.css') }}">
 
+    {{-- Cerrar sesión: botón tipo bento, con volumen y respuesta al pulsar --}}
+    <style>
+        #logoutBtn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: .55rem;
+            background: linear-gradient(135deg, #ff6270 0%, var(--danger) 55%, #a4161a 100%);
+            color: #fff;
+            border: 3px solid #000;
+            border-radius: 12px;
+            box-shadow: 4px 4px 0 #000, inset 0 1px 0 rgba(255, 255, 255, .38);
+            font-weight: 800;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+        }
+        #logoutBtn i {
+            font-size: 1.05rem;
+            filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .35));
+        }
+        #logoutBtn:hover {
+            background: linear-gradient(135deg, #ff7380 0%, #e5475a 55%, #b21e24 100%) !important;
+            color: #fff !important;
+            border-color: #000 !important;
+            filter: brightness(1.05);
+            transform: translate(-1px, -1px);
+            box-shadow: 6px 6px 0 #000, inset 0 1px 0 rgba(255, 255, 255, .45);
+        }
+        #logoutBtn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0 #000, inset 0 2px 4px rgba(0, 0, 0, .3);
+        }
+    </style>
+
     {{-- =====================================================
          FAVICON
          ===================================================== --}}
@@ -433,7 +468,6 @@
                         type="button"
                         class="btn font-bold w-100 py-3"
                         id="logoutBtn"
-                        style="background:#dc3545;color:#fff;border:3px solid var(--line-strong);box-shadow:3px 3px 0 var(--line);font-weight:800;letter-spacing:.5px;"
                     >
 
                         <i class="fas fa-power-off me-2"></i>
