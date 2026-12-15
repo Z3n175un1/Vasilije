@@ -168,14 +168,13 @@
     <table class="detalle">
         <thead>
             <tr>
-                <th style="width:11%;">Fecha</th>
-                <th style="width:12%;">N° Doc</th>
-                <th style="width:10%;">Unidad</th>
-                <th style="width:27%;">Ruta</th>
+                <th style="width:12%;">Fecha</th>
+                <th style="width:12%;">Unidad</th>
+                <th style="width:32%;">Ruta</th>
                 <th class="right" style="width:10%;">Toneladas</th>
-                <th class="right" style="width:10%;">Monto $us</th>
-                <th class="right" style="width:9%;">T. Cambio</th>
-                <th class="right" style="width:11%;">Monto Bs.</th>
+                <th class="right" style="width:12%;">Monto $us</th>
+                <th class="right" style="width:10%;">T. Cambio</th>
+                <th class="right" style="width:12%;">Monto Bs.</th>
             </tr>
         </thead>
         <tbody>
@@ -188,7 +187,6 @@
                 @endphp
                 <tr>
                     <td>{{ $f->fecha_ingreso ? \Carbon\Carbon::parse($f->fecha_ingreso)->format('d/m/Y') : '—' }}</td>
-                    <td class="mono">{{ $f->nro_documento ?: '—' }}</td>
                     <td class="center">{{ $f->placa_vehiculo ?: '—' }}</td>
                     <td>{{ $ruta ?: ($f->concepto ?: '—') }}</td>
                     <td class="right">{{ $fmt($f->toneladas) }}</td>

@@ -286,17 +286,19 @@ $puedeAnularGasto  = auth()->user()?->can('eliminar', 'gastos_generales') ?? fal
         const puedeAnular = @json($puedeAnularGasto);
 
         let acciones = '';
+        const esLegacy = String(g.origen || '').toUpperCase() === 'LEGACY';
+        const rutaEdicion = esLegacy ? '{{ url("gastos") }}' : '{{ url("gastos-generales") }}';
 
         if (puedeEditar) {
-            acciones += `<a href="{{ url("gastos-generales") }}/${Number(g.id_gasto_general)}/editar"
+            acciones += `<a href="${rutaEdicion}/${Number(g.id)}/editar"
                          class="btn btn-sm" style="background:var(--sun);border:2px solid var(--line-strong);" title="EDITAR">
                             <i class="fas fa-edit"></i>
                         </a>`;
         }
 
-        if (puedeAnular) {
+        if (puedeAnular && !esLegacy) {
             acciones += `<button class="btn btn-sm" style="background:var(--danger);border:2px solid var(--line-strong);color:#fff;"
-                                title="ANULAR" onclick="anularGasto(${Number(g.id_gasto_general)})">
+                                title="ANULAR" onclick="anularGasto(${Number(g.id)})">
                             <i class="fas fa-trash"></i>
                         </button>`;
         }
@@ -340,7 +342,7 @@ function anularGasto(id) {
     }).then((resultado) => {
         if (!resultado.isConfirmed) return;
 
-        fetch('{{ url("api/gastos-generales") }}/' + id, {
+        fetch('{{ url("gastos-generales") }}/' + id, {
             method: 'DELETE',
             headers: {
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,

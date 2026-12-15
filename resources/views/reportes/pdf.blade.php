@@ -278,7 +278,7 @@
                     <td style="font-weight:600;">{{ $item->fecha ? date('d/m/Y', strtotime($item->fecha)) : '—' }}</td>
                     <td class="center">
                         <span class="badge-tipo {{ $item->tipo_registro === 'INGRESO' ? 'badge-ingreso' : 'badge-egreso' }}">
-                            {{ $item->tipo_registro === 'INGRESO' ? 'INGRESO' : 'EGRESO' }}
+                            {{ $item->tipo_registro === 'INGRESO' ? 'INGRESO' : ($item->tipo_registro === 'REPARTO' ? 'REPARTO' : 'EGRESO') }}
                         </span>
                     </td>
                     <td style="font-weight:600;">{{ $recorrido ?: '—' }}</td>
@@ -288,7 +288,13 @@
                         {{ $item->tipo_registro === 'INGRESO' ? number_format($item->ingreso, 2, ',', '.') : '—' }}
                     </td>
                     <td class="right" style="font-weight:700;color:var(--danger);">
-                        {{ $item->tipo_registro === 'GASTO' ? number_format($item->egreso, 2, ',', '.') : '—' }}
+                        @if($item->tipo_registro === 'INGRESO')
+                            —
+                        @elseif($item->tipo_registro === 'REPARTO')
+                            {{ number_format($item->monto_reparto ?? 0, 2, ',', '.') }}*
+                        @else
+                            {{ number_format($item->egreso, 2, ',', '.') }}
+                        @endif
                     </td>
                     <td style="font-size:6.5pt;">{{ $detalle }}</td>
                 </tr>

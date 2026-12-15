@@ -197,6 +197,8 @@ Route::middleware('auth')->group(function (): void {
         // Reparticion de gastos
         Route::post('/reparticion', [ReparticionController::class, 'store'])
             ->middleware('escritura:gastos_generales')->name('reparticion.store');
+        Route::patch('/reparticion/detalle/{id}/pagar', [ReparticionController::class, 'pagarDetalle'])
+            ->middleware('escritura:gastos_generales')->name('reparticion.detalle.pagar');
 
         // Bancos y proveedores
         Route::get('/bancos/nuevo', [BancoController::class, 'create'])->name('bancos.create');

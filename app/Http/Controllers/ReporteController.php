@@ -66,19 +66,22 @@ class ReporteController extends Controller
         [$desde, $hasta, $tipo, $vehiculo] = $this->parametros($request);
 
         $gastos = $this->getGastos($desde, $hasta, $tipo, $vehiculo);
+        $generales = $this->getGastosGenerales($desde, $hasta, $tipo, $vehiculo);
+        $repartos = $this->getRepartos($desde, $hasta, $tipo, $vehiculo);
         $ingresos = $this->getIngresos($desde, $hasta, $tipo, $vehiculo);
         $consumos = $this->getConsumos($desde, $hasta, $tipo, $vehiculo);
 
-        $movimientos = $gastos->concat($ingresos)->concat($consumos)
+        $movimientos = $gastos->concat($generales)->concat($repartos)->concat($ingresos)->concat($consumos)
             // Ultimo registrado primero: la fecha manda y el id desempata
             // dentro del mismo dia, para que el alta mas reciente aparezca
             // arriba y no en el orden en que se concatenaron las colecciones.
             ->sortBy([['fecha', 'desc'], ['id', 'desc']])->values();
 
         $totalIngresos = round($ingresos->sum('ingreso'), 2);
-        $totalEgresos = round($gastos->sum('egreso') + $consumos->sum('egreso'), 2);
+        $totalEgresos = round($gastos->sum('egreso') + $generales->sum('egreso') + $consumos->sum('egreso'), 2);
         $devoluciones = round(
             $gastos->where('es_devolucion', true)->sum('egreso')
+            + $generales->where('es_devolucion', true)->sum('egreso')
             + $consumos->where('es_devolucion', true)->sum('egreso'),
             2
         );
@@ -268,6 +271,125 @@ class ReporteController extends Controller
     }
 
     /**
+     * Gastos de la EMPRESA (modulo GASTOS): servicios, impuestos, etc.
+     * No pertenecen a una unidad, por eso no se filtran por vehiculo.
+     *
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    private function getGastosGenerales(string $desde, string $hasta, string $tipo, ?int $vehiculo): Collection
+    {
+        if ($tipo === 'INGRESOS' || $tipo === 'UNIDADES' || $tipo === 'USUARIOS' || $vehiculo) {
+            return collect();
+        }
+
+        return DB::table('global.gastos_generales as gg')
+            ->leftJoin('global.proveedores as p', 'gg.id_proveedor', '=', 'p.id_proveedor')
+            ->leftJoin('global.grupos_gastos as ggr', 'gg.id_grupo_gasto', '=', 'ggr.id_grupo_gasto')
+            ->where('gg.estado', '<>', 'ANULADO')
+            ->whereBetween('gg.fecha_gasto', [$desde, $hasta])
+            ->select(
+                DB::raw("'GASTO GENERAL' as tipo_registro"),
+                'gg.id_gasto_general as id',
+                'gg.fecha_gasto as fecha',
+                'gg.concepto',
+                'gg.monto as egreso',
+                DB::raw('0 as ingreso'),
+                DB::raw("COALESCE(gg.observaciones, '') as observaciones"),
+                DB::raw("'EMPRESA' as placa_vehiculo"),
+                DB::raw('NULL as id_vehiculo'),
+                'gg.categoria as tipo_gasto',
+                DB::raw("COALESCE(ggr.nombre, gg.categoria) as tipo_gasto_descripcion"),
+                DB::raw('1 as cantidad'),
+                DB::raw('0 as kilometraje'),
+                'gg.nro_documento',
+                'gg.es_devolucion',
+                DB::raw("COALESCE(p.nombre_proveedor, '') as proveedor"),
+            )
+            ->orderByDesc('gg.fecha_gasto')
+            ->get()
+            ->map(static function ($g) {
+                $g->egreso = round((float) $g->egreso, 2);
+                $g->ingreso = 0;
+                $g->es_devolucion = (bool) $g->es_devolucion;
+
+                return $g;
+            });
+    }
+
+    /**
+     * Reparticiones: se listan como informacion. No suman egreso porque el
+     * gasto que las origina ya esta contabilizado en su propia fila; sumarlas
+     * otra vez duplicaria el total del reporte.
+     *
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    private function getRepartos(string $desde, string $hasta, string $tipo, ?int $vehiculo): Collection
+    {
+        if ($tipo === 'INGRESOS' || $tipo === 'UNIDADES' || $tipo === 'USUARIOS') {
+            return collect();
+        }
+
+        $query = DB::table('global.repartos as r')
+            ->leftJoin('global.gastos_generales as gg', 'r.id_gasto_general', '=', 'gg.id_gasto_general')
+            ->whereBetween('r.fecha', [$desde, $hasta])
+            ->select(
+                DB::raw("'REPARTO' as tipo_registro"),
+                'r.id_reparto as id',
+                'r.fecha',
+                'r.concepto',
+                DB::raw('0 as egreso'),
+                DB::raw('0 as ingreso'),
+                'r.monto_total',
+                'r.id_gasto_general',
+                DB::raw("COALESCE(gg.nro_documento, '') as gasto_documento"),
+            );
+
+        if ($vehiculo) {
+            $query->whereExists(function ($sub) use ($vehiculo) {
+                $sub->select(DB::raw(1))
+                    ->from('global.reparto_detalles as rd')
+                    ->whereColumn('rd.id_reparto', 'r.id_reparto')
+                    ->where('rd.id_vehiculo', $vehiculo);
+            });
+        }
+
+        $repartos = $query->orderByDesc('r.fecha')->get();
+
+        $detalles = DB::table('global.reparto_detalles as rd')
+            ->leftJoin('global.vehiculos as v', 'rd.id_vehiculo', '=', 'v.id_vehiculo')
+            ->whereIn('rd.id_reparto', $repartos->pluck('id'))
+            ->when($vehiculo, fn ($q) => $q->where('rd.id_vehiculo', $vehiculo))
+            ->orderBy('rd.id_detalle')
+            ->get()
+            ->groupBy('id_reparto');
+
+        return $repartos->map(static function ($r) use ($detalles, $vehiculo) {
+            $filas = $detalles[$r->id] ?? collect();
+            $monto = round((float) $filas->sum('monto'), 2);
+
+            $r->monto_reparto = $monto;
+            $r->observaciones = $filas
+                ->map(fn ($d) => ($d->destino ?: 'DESTINO') . ': Bs. ' . number_format((float) $d->monto, 2, ',', '.'))
+                ->implode(' | ');
+            $r->placa_vehiculo = $filas->count() === 1
+                ? ($filas->first()->placa_vehiculo ?: 'DIVERSOS')
+                : 'DIVERSOS';
+            $r->id_vehiculo = $vehiculo;
+            $r->tipo_gasto = 'Reparticion';
+            $r->tipo_gasto_descripcion = 'Reparticion de gasto';
+            $r->cantidad = $filas->count();
+            $r->kilometraje = 0;
+            $r->nro_documento = $r->gasto_documento ?: '';
+            $r->es_devolucion = false;
+            $r->proveedor = '';
+            $r->egreso = 0;
+            $r->ingreso = 0;
+
+            return $r;
+        })->values();
+    }
+
+    /**
      * @return \Illuminate\Support\Collection<int, object>
      */
     private function getIngresos(string $desde, string $hasta, string $tipo, ?int $vehiculo): Collection
@@ -429,6 +551,8 @@ private function getConsumos(string $desde, string $hasta, string $tipo, ?int $v
         [$desde, $hasta, $tipo, $vehiculoId] = $this->parametros($request);
 
         $gastos = $this->getGastos($desde, $hasta, $tipo, $vehiculoId);
+        $generales = $this->getGastosGenerales($desde, $hasta, $tipo, $vehiculoId);
+        $repartos = $this->getRepartos($desde, $hasta, $tipo, $vehiculoId);
         $ingresos = $this->getIngresos($desde, $hasta, $tipo, $vehiculoId);
         $consumos = $this->getConsumos($desde, $hasta, $tipo, $vehiculoId);
 
@@ -446,12 +570,13 @@ private function getConsumos(string $desde, string $hasta, string $tipo, ?int $v
         }
 
         return [
-            'todo' => $gastos->concat($ingresos)->concat($consumos)
+            'todo' => $gastos->concat($generales)->concat($repartos)->concat($ingresos)->concat($consumos)
                 ->sortBy([['fecha', 'desc'], ['id', 'desc']])->values(),
             'totalIngresos' => round($ingresos->sum('ingreso'), 2),
-            'totalEgresos' => round($gastos->sum('egreso') + $consumos->sum('egreso'), 2),
+            'totalEgresos' => round($gastos->sum('egreso') + $generales->sum('egreso') + $consumos->sum('egreso'), 2),
             'totalDevoluciones' => round(
                 $gastos->where('es_devolucion', true)->sum('egreso')
+                + $generales->where('es_devolucion', true)->sum('egreso')
                 + $consumos->where('es_devolucion', true)->sum('egreso'),
                 2
             ),

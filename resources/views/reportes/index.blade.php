@@ -743,52 +743,6 @@
         <div class="periodo-badge" id="tipoReporteBadge">TODO</div>
     </div>
 
-    {{-- TOGGLE CHARTS --}}
-    <div class="no-print">
-        <button class="toggle-charts-btn" onclick="toggleCharts()">
-            <i class="fas fa-chart-pie"></i>
-            <span id="toggleChartsText">OCULTAR GRÁFICAS</span>
-        </button>
-    </div>
-
-    {{-- GRÁFICAS --}}
-    <div id="chartsContainer" class="charts-container no-print">
-        <div class="row g-3 mb-4">
-            <div class="col-lg-6">
-                <div class="chart-section">
-                    <div class="chart-title">
-                        <i class="fas fa-chart-pie"></i> GASTOS POR CATEGORÍA
-                    </div>
-                    <div class="chart-container">
-                        <canvas id="chartGastosCategoria"></canvas>
-                    </div>
-                </div>
-            </div>
-            <div class="col-lg-6">
-                <div class="chart-section">
-                    <div class="chart-title">
-                        <i class="fas fa-chart-bar"></i> INGRESOS POR UNIDAD
-                    </div>
-                    <div class="chart-container">
-                        <canvas id="chartIngresosUnidad"></canvas>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="row g-3 mb-4">
-            <div class="col-12">
-                <div class="chart-section">
-                    <div class="chart-title">
-                        <i class="fas fa-chart-line"></i> EVOLUCIÓN MENSUAL
-                    </div>
-                    <div class="chart-container">
-                        <canvas id="chartEvolucionMensual"></canvas>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
     {{-- RESUMEN --}}
     <div class="summary-section" id="summaryContainer">
         <div class="summary-card">
@@ -888,7 +842,6 @@ const PALETA_CSS = {
 
 document.addEventListener('DOMContentLoaded', () => {
     cargarReporte();
-    cargarEstadisticas();
 });
 
 function toggleCharts() {
@@ -1099,8 +1052,6 @@ function cargarReporte() {
     document.getElementById('reportContainer').style.display = 'none';
     document.getElementById('reportEmpty').style.display = 'none';
 
-    cargarEstadisticas();
-
     fetch('{{ url("api/reportes/filtro") }}?' + params.toString(), {
         headers: { 'Accept': 'application/json' }
     })
@@ -1130,26 +1081,33 @@ function cargarReporte() {
 
         const tbody = document.getElementById('reportBody');
         tbody.innerHTML = res.data.map((r, i) => {
-            const tipoClass = r.tipo_registro === 'INGRESO' ? 'badge-ingreso' : 'badge-egreso';
-            const tipoIcon = r.tipo_registro === 'INGRESO' ? '↑' : '↓';
-            const recorrido = r.tipo_registro === 'INGRESO'
+            const esIngreso = r.tipo_registro === 'INGRESO';
+            const esReparto = r.tipo_registro === 'REPARTO';
+            const tipoClass = esIngreso ? 'badge-ingreso' : 'badge-egreso';
+            const tipoIcon = esIngreso ? '↑' : (esReparto ? '⇄' : '↓');
+            const tipoLabel = esIngreso ? 'ING' : (esReparto ? 'REP' : 'EGR');
+            const recorrido = esIngreso
                 ? ((r.origen || '') + (r.destino ? ' → ' + r.destino : ''))
                 : (r.concepto || '—');
-            const ingresoHtml = r.tipo_registro === 'INGRESO' ? `<span class="currency-positive">${formatCurrency(r.ingreso)}</span>` : '—';
-            const egresoHtml = r.tipo_registro === 'GASTO' ? `<span class="currency-negative">${formatCurrency(r.egreso)}</span>` : '—';
-            const cat = r.tipo_registro === 'INGRESO' ? 'FLETE' : (r.tipo_gasto || '—');
+            const ingresoHtml = esIngreso ? `<span class="currency-positive">${formatCurrency(r.ingreso)}</span>` : '—';
+            const egresoHtml = esIngreso
+                ? '—'
+                : (esReparto
+                    ? `<span style="color:var(--muted);" title="Reparto informativo: no suma al total">${formatCurrency(r.monto_reparto)}*</span>`
+                    : `<span class="currency-negative">${formatCurrency(r.egreso)}</span>`);
+            const cat = esIngreso ? 'FLETE' : (r.tipo_gasto || '—');
             return `<tr class="tr-principal tr-principal-${i}" onclick="toggleDetalle(${i})">
                 <td class="fw-bold font-monospace">${r.nro_documento || '—'}</td>
                 <td>${r.fecha || '—'}</td>
                 <td class="text-center">
                     <span class="badge ${tipoClass}">
-                        ${tipoIcon} ${r.tipo_registro === 'INGRESO' ? 'ING' : 'EGR'}
+                        ${tipoIcon} ${tipoLabel}
                     </span>
                 </td>
                 <td class="fw-bold">${recorrido || '—'}</td>
                 <td>${r.placa_vehiculo || '—'}</td>
                 <td>${cat}</td>
-                <td class="text-center">${r.tipo_registro === 'INGRESO' ? (r.toneladas || '—') : '—'}</td>
+                <td class="text-center">${esIngreso ? (r.toneladas || '—') : '—'}</td>
                 <td class="text-end">${ingresoHtml}</td>
                 <td class="text-end">${egresoHtml}</td>
                 <td class="text-center"><span class="table-expand-icon">▼</span></td>
@@ -1157,7 +1115,7 @@ function cargarReporte() {
             <tr id="detalle-${i}" class="detalle-row" style="display:none;">
                 <td colspan="10">
                     <div class="detalle-content">
-                        ${r.tipo_registro === 'INGRESO' ? `
+                        ${esIngreso ? `
                             <div class="row">
                                 <div class="col-md-3"><strong>CLIENTE:</strong> ${r.cliente_nombre || '—'}</div>
                                 <div class="col-md-3"><strong>CONDUCTOR:</strong> ${r.conductor_asignado || '—'}</div>
@@ -1172,6 +1130,7 @@ function cargarReporte() {
                                 <div class="col-md-2"><strong>KM:</strong> ${r.kilometraje || '—'}</div>
                                 <div class="col-md-4"><strong>OBS:</strong> ${r.observaciones || '—'}</div>
                             </div>
+                            ${esReparto ? '<div class="mt-1 small fw-bold" style="color:var(--muted);">* Reparto informativo: el gasto ya esta contabilizado, no se suma dos veces.</div>' : ''}
                         `}
                     </div>
                 </td>
