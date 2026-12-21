@@ -353,8 +353,8 @@
 
                     {{-- =================================================
                          ATAJOS SOLTOS
-                         Facturación y Reportes no son catálogos ni
-                         transacciones: van como acceso directo.
+                         Facturación no es catálogo ni transacción:
+                         va como acceso directo.
                          ================================================= --}}
 
                     @if($puede('ver:facturacion'))
@@ -368,23 +368,6 @@
 
                             <span>
                                 FACTURACIÓN
-                            </span>
-
-                        </a>
-
-                    @endif
-
-                    @if($puede('ver:reportes'))
-
-                        <a
-                            href="{{ route('reportes.index') }}"
-                            class="{{ request()->routeIs('reportes*') ? 'active' : '' }}"
-                        >
-
-                            <i class="fas fa-chart-bar"></i>
-
-                            <span>
-                                REPORTES
                             </span>
 
                         </a>

@@ -351,8 +351,8 @@ class SmokeTest extends TestCase
         $this->assertStringNotContainsString(route('usuarios.index'), $contenido);
         $this->assertStringNotContainsString(route('configuracion.index'), $contenido);
 
-        // Del resto del negocio, solo REPORTES y MOV. ALMACEN quedan.
-        $this->assertStringContainsString(route('reportes.index'), $contenido);
+        // Del resto del negocio, solo MOV. ALMACEN queda como acceso.
+        $this->assertStringNotContainsString(route('reportes.index'), $contenido);
         $this->assertStringContainsString(route('almacen.index'), $contenido);
         $this->assertStringNotContainsString(route('facturacion.index'), $contenido);
         $this->assertStringNotContainsString(route('grupos-gastos.index'), $contenido);
