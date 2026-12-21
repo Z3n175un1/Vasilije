@@ -1,0 +1,1 @@
+This page it's design only for news modules or updates in one specific module, only if this module it's working with that thing. 'mantenimiento' only works for modules maintenance

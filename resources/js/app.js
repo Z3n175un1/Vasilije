@@ -548,23 +548,44 @@ function initMenuDrawer() {
         return;
     }
 
-    function openMenu() {
-        menuDrawer.classList.add('open');
+    let abriendo = false;
+    let temporizadorApertura = null;
 
-        if (menuBackdrop) {
-            menuBackdrop.classList.add('open');
+    function openMenu() {
+        if (abriendo || menuDrawer.classList.contains('open')) {
+            return;
         }
+
+        abriendo = true;
 
         if (hamburgerIcon) {
-            hamburgerIcon.classList.add('open');
+            hamburgerIcon.classList.add('is-hiding');
         }
 
-        document.body.classList.add('menu-open');
+        temporizadorApertura = window.setTimeout(() => {
+            temporizadorApertura = null;
+            abriendo = false;
 
-        menuToggle.setAttribute('aria-expanded', 'true');
+            menuDrawer.classList.add('open');
+
+            if (menuBackdrop) {
+                menuBackdrop.classList.add('open');
+            }
+
+            document.body.classList.add('menu-open');
+
+            menuToggle.setAttribute('aria-expanded', 'true');
+        }, 220);
     }
 
     function closeMenu() {
+        if (temporizadorApertura) {
+            window.clearTimeout(temporizadorApertura);
+            temporizadorApertura = null;
+        }
+
+        abriendo = false;
+
         menuDrawer.classList.remove('open');
 
         if (menuBackdrop) {
@@ -572,7 +593,7 @@ function initMenuDrawer() {
         }
 
         if (hamburgerIcon) {
-            hamburgerIcon.classList.remove('open');
+            hamburgerIcon.classList.remove('is-hiding', 'open');
         }
 
         document.body.classList.remove('menu-open');
@@ -581,6 +602,10 @@ function initMenuDrawer() {
     }
 
     function toggleMenu() {
+        if (abriendo) {
+            return;
+        }
+
         const isOpen = menuDrawer.classList.contains('open');
 
         if (isOpen) {

@@ -5,12 +5,12 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\BancoController;
 use App\Http\Controllers\ConfiguracionController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DocumentosController;
 use App\Http\Controllers\FacturacionController;
 use App\Http\Controllers\GastoController;
 use App\Http\Controllers\GastoGeneralController;
 use App\Http\Controllers\GrupoController;
 use App\Http\Controllers\GrupoGastoController;
-use App\Http\Controllers\InicioController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\MantenimientoController;
 use App\Http\Controllers\PersonalController;
@@ -58,7 +58,7 @@ Route::middleware('auth')->group(function (): void {
         // Panel
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard.index');
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-        Route::get('/documentos', [InicioController::class, 'index'])->name('documentos.index');
+        Route::get('/documentos', [DocumentosController::class, 'index'])->name('documentos.index');
         Route::get('/mantenimiento', [MantenimientoController::class, 'index'])->name('mantenimiento.index');
 
         // Unidades

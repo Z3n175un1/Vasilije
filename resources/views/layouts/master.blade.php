@@ -142,26 +142,20 @@
 
         <button
             type="button"
-            class="btn-bento btn-menu-toggle p-3 font-bold"
+            class="menu-icon-btn"
             id="menuToggle"
             aria-expanded="false"
             aria-controls="menuDrawer"
             aria-label="Abrir menú"
         >
 
-            <div
-                class="hamburger-icon"
+            <img
+                src="{{ asset('icons/barra-de-menus.png') }}"
+                alt=""
+                class="menu-toggle-icon"
                 id="hamburgerIcon"
                 aria-hidden="true"
             >
-                <span class="bar bar-1"></span>
-                <span class="bar bar-2"></span>
-                <span class="bar bar-3"></span>
-            </div>
-
-            <span class="menu-toggle-label">
-                MENÚ
-            </span>
 
         </button>
 
